@@ -1,0 +1,19 @@
+name: tmp-shots
+on:
+  push:
+    branches: [claude/tmp-screenshots]
+permissions:
+  contents: write
+jobs:
+  shots:
+    if: "!contains(github.event.head_commit.message, 'shots-result')"
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && xcodegen generate
+      - run: xcodebuild build -project Paperweight.xcodeproj -scheme Paperweight -destination 'generic/platform=iOS Simulator' -derivedDataPath dd ONLY_ACTIVE_ARCH=YES ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -quiet
+      - run: bash shots.sh
+      - run: |
+          git config user.name shots; git config user.email shots@localhost
+          git add -f shots && git commit -qm "shots-result" && git push origin HEAD:claude/tmp-screenshots

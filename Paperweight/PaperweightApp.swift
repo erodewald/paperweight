@@ -8,11 +8,12 @@ struct PaperweightApp: App {
     init() {
         // No-op unless the user opted in and this build carries a DSN.
         CrashReporting.startIfOptedIn()
+        Shot.seed()
     }
 
     var body: some Scene {
         WindowGroup {
-            HomeView()
+            ShotRoot()
         }
     }
 }
