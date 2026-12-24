@@ -62,7 +62,7 @@ struct WeekStrip: View {
                 .tracking(0.8)
                 .foregroundStyle(PW.textLabel)
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.5)
                 .padding(.horizontal, 6)
                 .frame(maxWidth: .infinity)
                 .frame(height: barHeight)
