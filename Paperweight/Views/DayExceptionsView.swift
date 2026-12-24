@@ -111,6 +111,7 @@ struct DayExceptionsView: View {
                         .font(.grotesk(15)).foregroundStyle(PW.textPrimary)
                     Spacer(minLength: 8)
                     pill(e.treatment)
+                        .layoutPriority(1)   // the date wraps before the treatment does
                 }
                 if let line = secondLine(e) {
                     Text(line)
@@ -168,7 +169,6 @@ struct DayExceptionsView: View {
         return Text(t.title())
             .font(.grotesk(13))
             .foregroundStyle(fg)
-            .lineLimit(1)
             .padding(.horizontal, 7).padding(.vertical, 2)
             .background(bg)
             .overlay(RoundedRectangle(cornerRadius: 6).stroke(border, lineWidth: 1))
