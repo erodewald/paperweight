@@ -33,6 +33,7 @@ struct TranslationsView: View {
                              comment: "Notice under the language row; both placeholders are the language name")
                             .font(.grotesk(13)).foregroundStyle(PW.textMuted)
                             .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 16).padding(.vertical, 12)
                     }
                     CardDivider()
@@ -54,7 +55,7 @@ struct TranslationsView: View {
                     }
                 }
                 Text("Both open a form on GitHub with the language and version filled in. Nothing is sent until you post it.")
-                    .font(.grotesk(13)).foregroundStyle(PW.textFaint)
+                    .font(.grotesk(13)).foregroundStyle(PW.textLabel)
                     .padding(.top, 10)
             }
             .padding(.horizontal, 18).padding(.bottom, 30)

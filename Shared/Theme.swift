@@ -25,10 +25,10 @@ enum PW {
     static let clay          = Color(pwHex: 0xC8A27B)   // escape-hatch / destructive
     static let textPrimary   = Color(pwHex: 0xECF1E6)
     static let textMuted     = Color(pwHex: 0xA3AF9B)   // v2 secondary text
-    static let textLabel     = Color(pwHex: 0x7D8A75)   // v2 uppercase section labels
-    static let textFaint     = Color(pwHex: 0x5A6356)
+    static let textLabel     = Color(pwHex: 0x7D8A75)   // v2 section labels, footnotes and captions
+    static let textFaint     = Color(pwHex: 0x5A6356)   // glyphs, axis marks, disabled — under the 4.6:1 text floor
     static let textFaintest  = Color(pwHex: 0x4A5247)
-    static let warn          = Color(pwHex: 0x9A6A6A)   // the one red-ish warning line
+    static let warn          = Color(pwHex: 0xB07C7C)   // the one red-ish warning line
     // Locked-screen forest palette. Depth is read entirely through value here —
     // the far trees are nearly the background, the near ones nearly the moss.
     static let treeDark      = Color(pwHex: 0x101C12)   // furthest pines

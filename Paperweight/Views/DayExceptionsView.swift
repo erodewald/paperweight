@@ -46,7 +46,8 @@ struct DayExceptionsView: View {
                     Text("A day off has to be set the day before.")
                     Text("A quiet day can start right now.")
                 }
-                .font(.grotesk(13)).foregroundStyle(PW.textFaint)
+                .font(.grotesk(13)).foregroundStyle(PW.textLabel)
+                .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
@@ -116,10 +117,13 @@ struct DayExceptionsView: View {
                         .font(.grotesk(13)).foregroundStyle(PW.textMuted)
                 }
             }
+            .multilineTextAlignment(.leading)
             .padding(.vertical, 4)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .listRowBackground(PW.surface)
+        .listRowSeparatorTint(PW.separator)
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             Button(role: .destructive) {
                 vm.removeDayException(id: e.id)
@@ -157,13 +161,14 @@ struct DayExceptionsView: View {
         let (fg, bg, border): (Color, Color, Color) = {
             switch t {
             case .openAllDay: return (PW.sage, .clear, PW.sage.opacity(0.5))
-            case .quietAllDay: return (PW.moss, PW.moss.opacity(0.18), PW.moss.opacity(0.7))
+            case .quietAllDay: return (PW.mossLight, PW.moss.opacity(0.18), PW.moss.opacity(0.7))
             case .likeWeekday: return (PW.textMuted, .clear, Color.white.opacity(0.18))
             }
         }()
         return Text(t.title())
             .font(.grotesk(13))
             .foregroundStyle(fg)
+            .lineLimit(1)
             .padding(.horizontal, 7).padding(.vertical, 2)
             .background(bg)
             .overlay(RoundedRectangle(cornerRadius: 6).stroke(border, lineWidth: 1))

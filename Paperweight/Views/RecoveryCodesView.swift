@@ -60,7 +60,16 @@ struct RecoveryCodesView: View {
                                     .frame(maxWidth: .infinity)
                                     .background(PW.surfaceRaised)
                                     .clipShape(RoundedRectangle(cornerRadius: 10))
-                                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.12), lineWidth: 1))
+                                    .overlay(RoundedRectangle(cornerRadius: 10)
+                                        .stroke(copiedCode == code ? PW.sage.opacity(0.6) : Color.white.opacity(0.12), lineWidth: 1))
+                                    .overlay(alignment: .trailing) {
+                                        if copiedCode == code {
+                                            Image(systemName: "checkmark")
+                                                .font(.system(size: 13, weight: .semibold))
+                                                .foregroundStyle(PW.dawnGlow)
+                                                .padding(.trailing, 14)
+                                        }
+                                    }
                             }
                             .buttonStyle(.plain)
                         }
@@ -73,7 +82,7 @@ struct RecoveryCodesView: View {
                         }
                         .foregroundStyle(PW.dawnGlow)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 48)
+                        .frame(minHeight: 48)
                         .background(PW.deepForest)
                         .clipShape(RoundedRectangle(cornerRadius: 14))
                         .overlay(RoundedRectangle(cornerRadius: 14).stroke(PW.sage.opacity(0.25), lineWidth: 1))
@@ -122,10 +131,13 @@ struct RecoveryCodesView: View {
         HStack(spacing: 8) {
             Image(systemName: systemName).font(.system(size: 14))
             Text(title).font(.grotesk(14))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
         }
         .foregroundStyle(PW.textMuted)
+        .padding(.horizontal, 10)
         .frame(maxWidth: .infinity)
-        .frame(height: 44)
+        .frame(minHeight: 44)
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.12), lineWidth: 1))
     }
 

@@ -30,23 +30,24 @@ struct NFCSetupView: View {
                         HStack(spacing: 12) {
                             Image(systemName: "wave.3.forward")
                                 .font(.system(size: 16)).foregroundStyle(PW.sage).frame(width: 18)
-                            Text("Registered token").font(.grotesk(14.5)).foregroundStyle(PW.textPrimary)
+                            Text("Registered token").font(.grotesk(15)).foregroundStyle(PW.textPrimary)
                             Spacer()
                             Text(uid).font(.grotesk(13)).foregroundStyle(PW.textMuted).tracking(0.5)
+                                .lineLimit(1).truncationMode(.middle)
                         }
-                        .padding(.horizontal, 16).padding(.vertical, 13)
+                        .padding(.horizontal, 16).padding(.vertical, 14)
                         CardDivider()
                         Button { scan() } label: {
-                            Text("Replace token…").font(.grotesk(14.5)).foregroundStyle(PW.clay)
+                            Text("Replace token…").font(.grotesk(15)).foregroundStyle(PW.clay)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 16).padding(.vertical, 13)
+                                .padding(.horizontal, 16).padding(.vertical, 14)
                                 .contentShape(Rectangle())
                         }.buttonStyle(.plain)
                     } else {
                         Button { scan() } label: {
-                            Text("No token registered").font(.grotesk(14.5)).foregroundStyle(PW.sage)
+                            Text("No token registered").font(.grotesk(15)).foregroundStyle(PW.sage)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 16).padding(.vertical, 13)
+                                .padding(.horizontal, 16).padding(.vertical, 14)
                                 .contentShape(Rectangle())
                         }.buttonStyle(.plain)
                     }
@@ -58,8 +59,8 @@ struct NFCSetupView: View {
                     }
                 }
                 Text("Tap your NFC sticker to register it. Place it on an object you won't carry everywhere.")
-                    .font(.grotesk(13)).foregroundStyle(PW.textFaint)
-                    .padding(.horizontal, 8).padding(.top, 8)
+                    .font(.grotesk(13)).foregroundStyle(PW.textLabel)
+                    .padding(.top, 10)
 
                 Text("Unlock duration").pwScreenLabel()
                     .padding(.top, 22).padding(.bottom, 10)
@@ -70,22 +71,22 @@ struct NFCSetupView: View {
                 GroupedCard {
                     if vm.config.recoveryCodes.isEmpty {
                         Button { generateCodes() } label: {
-                            Text("Generate recovery codes").font(.grotesk(14.5)).foregroundStyle(PW.sage)
+                            Text("Generate recovery codes").font(.grotesk(15)).foregroundStyle(PW.sage)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 16).padding(.vertical, 13).contentShape(Rectangle())
+                                .padding(.horizontal, 16).padding(.vertical, 14).contentShape(Rectangle())
                         }.buttonStyle(.plain)
                     } else {
                         let unused = vm.config.recoveryCodes.filter { !$0.isUsed }.count
                         HStack {
-                            Text("Codes remaining").font(.grotesk(14.5)).foregroundStyle(PW.textPrimary)
+                            Text("Codes remaining").font(.grotesk(15)).foregroundStyle(PW.textPrimary)
                             Spacer()
                             Text("\(unused) of \(RecoveryCodeService.codeCount)", comment: "Recovery codes left: unused of total")
                                 .font(.grotesk(13)).foregroundStyle(PW.textMuted)
                         }
-                        .padding(.horizontal, 16).padding(.vertical, 13)
+                        .padding(.horizontal, 16).padding(.vertical, 14)
                         CardDivider()
                         HStack {
-                            Text("Cool-off if token lost").font(.grotesk(14.5)).foregroundStyle(PW.textPrimary)
+                            Text("Cool-off if token lost").font(.grotesk(15)).foregroundStyle(PW.textPrimary)
                             Spacer()
                             // While armed, the cool-off can only be lengthened —
                             // shortening it mid-lock would be a way to cheat out.
@@ -104,21 +105,20 @@ struct NFCSetupView: View {
                             }
                             .disabled(available.count <= 1)
                         }
-                        .padding(.horizontal, 16).padding(.vertical, 13)
+                        .padding(.horizontal, 16).padding(.vertical, 14)
                         CardDivider()
                         Button { generateCodes() } label: {
-                            Text("Regenerate all codes").font(.grotesk(14.5)).foregroundStyle(PW.clay)
+                            Text("Regenerate all codes").font(.grotesk(15)).foregroundStyle(PW.clay)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 16).padding(.vertical, 13).contentShape(Rectangle())
+                                .padding(.horizontal, 16).padding(.vertical, 14).contentShape(Rectangle())
                         }.buttonStyle(.plain)
                     }
                 }
                 Text("Single-use backup codes to disable Paperweight if your token is lost. Shown once — save them somewhere safe.")
-                    .font(.grotesk(13)).foregroundStyle(PW.textFaint)
-                    .padding(.horizontal, 8).padding(.top, 8).padding(.bottom, 24)
+                    .font(.grotesk(13)).foregroundStyle(PW.textLabel)
+                    .padding(.top, 10).padding(.bottom, 24)
             }
             .padding(.horizontal, 18)
-            .padding(.top, 8)
         }
         .scrollContentBackground(.hidden)
         .pwScreen()

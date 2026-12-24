@@ -14,7 +14,10 @@ struct WeekStrip: View {
     let week: [DayKey]
 
     private static let dayNames = Calendar.current.shortWeekdaySymbols
-    private static let barHeight: CGFloat = 15
+    // Both track the text size: "OPEN ALL DAY" sits inside the bar, and the day
+    // names share a column.
+    @ScaledMetric(relativeTo: .body) private var barHeight: CGFloat = 18
+    @ScaledMetric(relativeTo: .body) private var dayWidth: CGFloat = 64
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -28,17 +31,19 @@ struct WeekStrip: View {
                             Text("\(name) \(day.day)", comment: "Short weekday name then day of month: 'Mon 14'; reorder freely")
                                 .font(.grotesk(13, weight: .semibold))
                                 .foregroundStyle(PW.textMuted)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
                             if resolver.exception(on: day) != nil {
                                 Circle().fill(PW.sage).frame(width: 6, height: 6)
                             }
                         }
-                        .frame(width: 64, alignment: .leading)
+                        .frame(width: dayWidth, alignment: .leading)
                         row(day: day)
                     }
                 }
             }
 
-            HStack(spacing: 12) {
+            LegendRow {
                 legend(color: PW.moss, label: String(localized: "Locked — quiet", bundle: L10n.bundle, comment: "Legend swatch"))
                 legend(color: nil, label: String(localized: "Open", bundle: L10n.bundle, comment: "Legend swatch"))
                 HStack(spacing: 6) {
@@ -56,8 +61,11 @@ struct WeekStrip: View {
                 .font(.grotesk(13, weight: .medium))
                 .tracking(0.8)
                 .foregroundStyle(PW.textLabel)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .padding(.horizontal, 6)
                 .frame(maxWidth: .infinity)
-                .frame(height: Self.barHeight)
+                .frame(height: barHeight)
                 .overlay(
                     RoundedRectangle(cornerRadius: 4)
                         .strokeBorder(Color.white.opacity(0.18),
@@ -73,7 +81,7 @@ struct WeekStrip: View {
                     }
                 }
             }
-            .frame(height: Self.barHeight)
+            .frame(height: barHeight)
             .clipShape(RoundedRectangle(cornerRadius: 4))
             .overlay(
                 RoundedRectangle(cornerRadius: 4)
