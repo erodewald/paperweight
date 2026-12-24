@@ -154,7 +154,8 @@ struct SettingsView: View {
 
                 Text(verbatim: "Debug builds only — none of this exists in a release build.")
                     .font(.grotesk(13))
-                    .foregroundStyle(PW.textFaint)
+                    .foregroundStyle(PW.textLabel)
+                    .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
                     .padding(.top, 10)
                 #endif
@@ -163,7 +164,8 @@ struct SettingsView: View {
                 // conversation can start from "which build?" rather than a guess.
                 Text(Self.versionLine)
                     .font(.grotesk(13))
-                    .foregroundStyle(PW.textFaint)
+                    .foregroundStyle(PW.textLabel)
+                    .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
                     .padding(.top, 26)
                     .accessibilityLabel("Version \(Self.versionLine)")

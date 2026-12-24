@@ -9,18 +9,6 @@ extension View {
     }
 }
 
-// MARK: - Section label
-
-struct SectionHeader: View {
-    let text: LocalizedStringKey
-    var body: some View {
-        Text(text)
-            .pwSectionLabel()
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 8)
-    }
-}
-
 // MARK: - Grouped card + rows
 
 /// A `surface` rounded container that replaces an inset-grouped List section.
@@ -77,11 +65,14 @@ struct NavRow: View {
             titleText
                 .font(.grotesk(15))
                 .foregroundStyle(titleColor)
+                // Rows are button labels, which centre wrapped lines by default.
+                .multilineTextAlignment(.leading)
             Spacer(minLength: 8)
             if let value {
                 Text(value)
                     .font(.grotesk(13))
                     .foregroundStyle(valueColor)
+                    .multilineTextAlignment(.trailing)
             }
             if showsChevron {
                 Image(systemName: "chevron.right")
@@ -111,13 +102,14 @@ struct AccentButton: View {
                 }
                 Text(title).font(.grotesk(15, weight: .semibold))
             }
-            .foregroundStyle(PW.onAccent)
+            // Disabled swaps colours rather than fading the whole button: dark
+            // text on a dimmed sage fill all but disappears over black.
+            .foregroundStyle(enabled ? PW.onAccent : PW.textMuted)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 15)
-            .background(PW.sage)
+            .background(enabled ? PW.sage : PW.deepForest)
             .clipShape(RoundedRectangle(cornerRadius: 14))
             .shadow(color: PW.sage.opacity(enabled ? 0.28 : 0), radius: 14)
-            .opacity(enabled ? 1 : 0.4)
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
@@ -156,18 +148,39 @@ struct PWSegmented<T: Hashable>: View {
                 Text(option.label)
                     .font(.grotesk(13, weight: isSelected ? .semibold : .regular))
                     .foregroundStyle(isSelected ? PW.onAccent : PW.textMuted)
-                    .frame(maxWidth: .infinity)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
+                    .padding(.horizontal, 6)
                     .padding(.vertical, 8)
+                    // Fill the row's height, so a neighbour that wraps doesn't
+                    // leave the selected pill shorter than the track.
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(isSelected ? PW.sage : Color.clear)
                     .clipShape(RoundedRectangle(cornerRadius: 9))
                     .contentShape(Rectangle())
                     .onTapGesture { selection = option.value }
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
         .padding(4)
         .background(PW.surface)
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(PW.hairline, lineWidth: 1))
+    }
+}
+
+// MARK: - Legend
+
+/// Legend swatches on one line, or stacked when they don't fit (longer
+/// languages, larger text) instead of wrapping inside a label.
+struct LegendRow<Content: View>: View {
+    @ViewBuilder var content: Content
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) { content }.fixedSize(horizontal: true, vertical: false)
+            VStack(alignment: .leading, spacing: 6) { content }
+        }
     }
 }
 
