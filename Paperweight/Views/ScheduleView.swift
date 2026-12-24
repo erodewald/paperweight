@@ -83,7 +83,7 @@ struct ScheduleView: View {
             VStack(spacing: 6) {
                 Text("Paint your quiet hours.")
                     .font(.grotesk(13)).foregroundStyle(PW.textMuted)
-                HStack(spacing: 12) {
+                LegendRow {
                     legend(color: PW.moss, label: String(localized: "Locked — quiet", bundle: L10n.bundle, comment: "Legend swatch"))
                     legend(color: nil, label: String(localized: "Open", bundle: L10n.bundle, comment: "Legend swatch"))
                     if hasPendingChange {
@@ -121,7 +121,8 @@ struct ScheduleView: View {
 
             if let pendingFooterText {
                 Text(pendingFooterText)
-                    .font(.grotesk(13)).foregroundStyle(PW.textFaint)
+                    .font(.grotesk(13)).foregroundStyle(PW.textLabel)
+                    .multilineTextAlignment(.center)
                     .padding(.horizontal, 24).padding(.top, 2)
             }
 
@@ -204,7 +205,7 @@ struct ScheduleView: View {
             ForEach(0..<7, id: \.self) { column in
                 Text(dayLabels[order[column]])
                     .font(.grotesk(13, weight: .semibold))
-                    .foregroundStyle(PW.textFaint)
+                    .foregroundStyle(PW.textLabel)
                     .frame(width: cellW)
             }
         }

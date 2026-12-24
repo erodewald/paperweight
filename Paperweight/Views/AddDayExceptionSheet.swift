@@ -111,12 +111,14 @@ struct AddDayExceptionSheet: View {
 
                     if todayLoosens {
                         Text("Opening up takes effect from tomorrow, so today isn't offered.")
-                            .font(.grotesk(13)).foregroundStyle(PW.textFaint)
+                            .font(.grotesk(13)).foregroundStyle(PW.textLabel)
+                            .multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity)
                     }
                     if let errorText {
                         Text(errorText)
                             .font(.grotesk(13)).foregroundStyle(PW.clay)
+                            .multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity)
                     }
                 }
