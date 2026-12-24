@@ -9,6 +9,12 @@ jobs:
     if: "!contains(github.event.head_commit.message, 'shots-result')"
     runs-on: macos-26
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        dev: ["big:com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro", "se:com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation"]
+    env:
+      DEV: ${{ matrix.dev }}
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen && xcodegen generate
@@ -16,4 +22,4 @@ jobs:
       - run: bash shots.sh
       - run: |
           git config user.name shots; git config user.email shots@localhost
-          git add -f shots && git commit -qm "shots-result" && git push origin HEAD:claude/tmp-screenshots
+          git add -f shots && git commit -qm "shots-result" && for i in 1 2 3 4; do git pull -q --rebase origin claude/tmp-screenshots; git push origin HEAD:claude/tmp-screenshots && break; sleep 5; done
