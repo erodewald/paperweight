@@ -158,6 +158,10 @@ struct HomeView: View {
         }
     }
 
+    /// One side margin for all three states, so the banner doesn't shift when
+    /// Home changes state.
+    private static let margin: CGFloat = 20
+
     // MARK: - Locked (screen 01)
 
     private var lockedState: some View {
@@ -207,11 +211,12 @@ struct HomeView: View {
 
                 Text("Emergency unlock lives in Settings — never here.")
                     .font(.grotesk(13))
-                    .foregroundStyle(PW.textFaint)
+                    .foregroundStyle(PW.textLabel)
+                    .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
                     .padding(.top, 12)
             }
-            .padding(.horizontal, 22)
+            .padding(.horizontal, Self.margin)
             .padding(.bottom, 24)
         }
     }
@@ -246,9 +251,23 @@ struct HomeView: View {
     private func scene(lock: Double, time: Double) -> some View {
         switch vm.config.quietTheme {
         case .simple:    SimpleScene(lock: lock)
-        case .diorama:   DioramaScene(lock: lock, time: time)
-        case .overgrown: OvergrownScene(lock: lock, time: time)
+        case .diorama:   bleed(DioramaScene(lock: lock, time: time))
+        case .overgrown: bleed(OvergrownScene(lock: lock, time: time))
         }
+    }
+
+    /// Runs the artwork out to the screen edges and fades its foot. Held to the
+    /// text margins, trees and vines were sliced off in mid-air on both sides.
+    private func bleed(_ artwork: some View) -> some View {
+        artwork
+            .mask {
+                VStack(spacing: 0) {
+                    Color.black
+                    LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 16)
+                }
+            }
+            .padding(.horizontal, -Self.margin)
     }
 
     // MARK: - Open (screen 02)
@@ -303,7 +322,7 @@ struct HomeView: View {
                     AccentButton(title: String(localized: "Edit schedule", bundle: L10n.bundle)) { showingSchedule = true }
                         .padding(.top, 18)
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, Self.margin)
                 .padding(.bottom, 24)
             }
             .scrollContentBackground(.hidden)
@@ -331,7 +350,7 @@ struct HomeView: View {
                 AccentButton(title: String(localized: "Set a schedule", bundle: L10n.bundle)) { showingSchedule = true }
             }
         }
-        .padding(.horizontal, 22)
+        .padding(.horizontal, Self.margin)
         .padding(.bottom, 24)
     }
 

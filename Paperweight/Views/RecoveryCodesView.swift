@@ -18,6 +18,7 @@ struct RecoveryCodesView: View {
     let codes: [String]
     @Environment(\.dismiss) private var dismiss
     @State private var copiedCode: String?
+    @State private var copyReset: Task<Void, Never>?
     @State private var copiedAll = false
     @State private var showingExporter = false
 
@@ -60,7 +61,16 @@ struct RecoveryCodesView: View {
                                     .frame(maxWidth: .infinity)
                                     .background(PW.surfaceRaised)
                                     .clipShape(RoundedRectangle(cornerRadius: 10))
-                                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.12), lineWidth: 1))
+                                    .overlay(RoundedRectangle(cornerRadius: 10)
+                                        .stroke(copiedCode == code ? PW.sage.opacity(0.6) : Color.white.opacity(0.12), lineWidth: 1))
+                                    .overlay(alignment: .trailing) {
+                                        if copiedCode == code {
+                                            Image(systemName: "checkmark")
+                                                .font(.system(size: 13, weight: .semibold))
+                                                .foregroundStyle(PW.dawnGlow)
+                                                .padding(.trailing, 14)
+                                        }
+                                    }
                             }
                             .buttonStyle(.plain)
                         }
@@ -73,7 +83,7 @@ struct RecoveryCodesView: View {
                         }
                         .foregroundStyle(PW.dawnGlow)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 48)
+                        .frame(minHeight: 48)
                         .background(PW.deepForest)
                         .clipShape(RoundedRectangle(cornerRadius: 14))
                         .overlay(RoundedRectangle(cornerRadius: 14).stroke(PW.sage.opacity(0.25), lineWidth: 1))
@@ -82,15 +92,10 @@ struct RecoveryCodesView: View {
                     .animation(.default, value: copiedAll)
                     .padding(.top, 20)
 
-                    HStack(spacing: 10) {
-                        ShareLink(item: shareText) {
-                            exportLabel(systemName: "square.and.arrow.up", title: "Password manager")
-                        }
-
-                        Button { showingExporter = true } label: {
-                            exportLabel(systemName: "folder", title: "Save to Files")
-                        }
-                        .buttonStyle(.plain)
+                    // Side by side, or stacked when the titles need the room.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 10) { exportButtons }
+                        VStack(spacing: 10) { exportButtons }
                     }
                     .padding(.top, 10)
 
@@ -118,14 +123,29 @@ struct RecoveryCodesView: View {
         }
     }
 
+    @ViewBuilder
+    private var exportButtons: some View {
+        ShareLink(item: shareText) {
+            exportLabel(systemName: "square.and.arrow.up", title: "Password manager")
+        }
+
+        Button { showingExporter = true } label: {
+            exportLabel(systemName: "folder", title: "Save to Files")
+        }
+        .buttonStyle(.plain)
+    }
+
     private func exportLabel(systemName: String, title: LocalizedStringKey) -> some View {
         HStack(spacing: 8) {
             Image(systemName: systemName).font(.system(size: 14))
             Text(title).font(.grotesk(14))
+                .lineLimit(1)
+                .minimumScaleFactor(0.9)
         }
         .foregroundStyle(PW.textMuted)
+        .padding(.horizontal, 10)
         .frame(maxWidth: .infinity)
-        .frame(height: 44)
+        .frame(minHeight: 44)
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.12), lineWidth: 1))
     }
 
@@ -145,9 +165,12 @@ struct RecoveryCodesView: View {
     private func copy(_ code: String) {
         UIPasteboard.general.string = code
         withAnimation { copiedCode = code }
-        Task { @MainActor in
+        // Only the latest tap may clear the confirmation.
+        copyReset?.cancel()
+        copyReset = Task { @MainActor in
             try? await Task.sleep(for: .seconds(1.5))
-            if copiedCode == code { withAnimation { copiedCode = nil } }
+            guard !Task.isCancelled else { return }
+            withAnimation { copiedCode = nil }
         }
     }
 

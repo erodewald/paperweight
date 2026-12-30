@@ -20,14 +20,16 @@ struct NFCBuyingGuideView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.top, 8).padding(.horizontal, 6).padding(.bottom, 6)
 
-                SectionHeader(text: "The Short Version").padding(.top, 20).padding(.bottom, 9)
+                Text("The Short Version").pwScreenLabel()
+                    .padding(.top, 22).padding(.bottom, 10)
                 GroupedCard {
                     infoRow(icon: "checkmark.seal.fill", iconColor: PW.sage,
                             title: "Get an NTAG215 (or 213 / 216)",
                             body: "The most iPhone-compatible chips, a few dollars for a multipack. Memory size doesn't matter here — we only read the ID.")
                 }
 
-                SectionHeader(text: "Stickers vs. Hard Tags").padding(.top, 22).padding(.bottom, 9)
+                Text("Stickers vs. Hard Tags").pwScreenLabel()
+                    .padding(.top, 22).padding(.bottom, 10)
                 GroupedCard {
                     infoRow(icon: "doc.plaintext", iconColor: PW.sage,
                             title: "Stickers (thin, adhesive)",
@@ -38,7 +40,8 @@ struct NFCBuyingGuideView: View {
                             body: "Tougher and easy to move or hide. Better if you'll tap it daily.")
                 }
 
-                SectionHeader(text: "What to Avoid").padding(.top, 22).padding(.bottom, 9)
+                Text("What to Avoid").pwScreenLabel()
+                    .padding(.top, 22).padding(.bottom, 10)
                 GroupedCard {
                     infoRow(icon: "xmark.octagon.fill", iconColor: PW.clay,
                             title: "125 kHz \u{201C}RFID\u{201D} tags",
@@ -53,7 +56,8 @@ struct NFCBuyingGuideView: View {
                             body: "Sometimes MIFARE Classic — usually still readable, but NTAG is the safe bet.")
                 }
 
-                SectionHeader(text: "Where to Buy").padding(.top, 22).padding(.bottom, 9)
+                Text("Where to Buy").pwScreenLabel()
+                    .padding(.top, 22).padding(.bottom, 10)
                 GroupedCard {
                     let links = remote.current.buyLinks ?? RemoteConfig.bundled.buyLinks ?? []
                     ForEach(Array(links.enumerated()), id: \.element.id) { index, link in
@@ -64,8 +68,8 @@ struct NFCBuyingGuideView: View {
                     }
                 }
                 Text("Buy links may be affiliate links — they cost you nothing extra and help support Paperweight.")
-                    .font(.grotesk(11)).foregroundStyle(PW.textFaint)
-                    .padding(.horizontal, 8).padding(.top, 8)
+                    .font(.grotesk(13)).foregroundStyle(PW.textLabel)
+                    .padding(.top, 10)
 
                 Text(placementLine)
                     .font(.spectral(15, italic: true)).foregroundStyle(PW.textMuted)
@@ -91,21 +95,22 @@ struct NFCBuyingGuideView: View {
                 .font(.system(size: 16)).foregroundStyle(iconColor)
                 .frame(width: 20).padding(.top, 1)
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.grotesk(14.5, weight: .medium)).foregroundStyle(PW.textPrimary)
-                Text(body).font(.grotesk(12.5)).foregroundStyle(PW.textMuted)
+                Text(title).font(.grotesk(15, weight: .medium)).foregroundStyle(PW.textPrimary)
+                Text(body).font(.grotesk(13)).foregroundStyle(PW.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 16).padding(.vertical, 13)
+        .padding(.horizontal, 16).padding(.vertical, 14)
     }
 
     private func buyRow(title: String, subtitle: String, url: URL) -> some View {
         Link(destination: url) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.grotesk(14.5)).foregroundStyle(PW.textPrimary)
-                    Text(subtitle).font(.grotesk(12)).foregroundStyle(PW.textFaint)
+                    Text(title).font(.grotesk(15)).foregroundStyle(PW.textPrimary)
+                        .multilineTextAlignment(.leading)
+                    Text(subtitle).font(.grotesk(13)).foregroundStyle(PW.textLabel)
                 }
                 Spacer()
                 Image(systemName: "arrow.up.right.square")

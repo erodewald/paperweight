@@ -159,29 +159,34 @@ struct NFCWaves: View {
     /// is an all-clay exit, so it passes `PW.clay` instead — no new ripple
     /// drawing code, just a tint the caller controls.
     var tint: Color = PW.sage
-    @State private var animate = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var epoch = Date()
 
+    private static let period: Double = 2.6
+
+    // Driven by a clock, not a repeating animation: `repeatForever` also caught
+    // the layout settling as the screen pushed in, so the rings drifted off the
+    // orb's centre and off each other's. Reduce Motion holds one resting ring.
     var body: some View {
-        ZStack {
-            wave(delay: 0)
-            wave(delay: 1.3)
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { context in
+            let t = reduceMotion ? 0 : max(0, context.date.timeIntervalSince(epoch)) / Self.period
+            ZStack {
+                wave(progress: t.truncatingRemainder(dividingBy: 1))
+                if t >= 0.5 {
+                    wave(progress: (t - 0.5).truncatingRemainder(dividingBy: 1))
+                }
+            }
         }
         .frame(width: size, height: size)
-        // Reduce Motion: never flip `animate`, so the rings render once at
-        // their resting scale/opacity and stay put — same pattern as the
-        // perpetual timelines in HomeView/QuietThemePicker.
-        .onAppear { if !reduceMotion { animate = true } }
     }
 
-    private func wave(delay: Double) -> some View {
-        Circle()
+    private func wave(progress: Double) -> some View {
+        let eased = 1 - (1 - progress) * (1 - progress)
+        return Circle()
             .stroke(tint.opacity(0.5), lineWidth: 1.5)
             .frame(width: size, height: size)
-            .scaleEffect(animate ? 1.9 : 0.6)
-            .opacity(animate ? 0 : 0.7)
-            .animation(.easeOut(duration: 2.6).repeatForever(autoreverses: false).delay(delay),
-                       value: animate)
+            .scaleEffect(0.6 + 1.3 * eased)
+            .opacity(0.7 * (1 - eased))
     }
 }
 

@@ -13,72 +13,80 @@ struct DisablePaperweightSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                Spacer(minLength: 24)
+            // Fills the sheet as before, and scrolls once large text outgrows it
+            // rather than truncating the way out.
+            GeometryReader { geo in
+                ScrollView {
+                    VStack(spacing: 0) {
+                        Spacer(minLength: 24)
 
-                // Broken padlock — "turn off entirely" — distinct from the
-                // closed padlock the Emergency-unlock screen carries.
-                GlyphOrb(size: 76, systemName: "lock.slash", tint: PW.clay)
-                    .padding(.bottom, 20)
-                Text("Turn off Paperweight")
-                    .font(.spectral(25)).foregroundStyle(PW.textPrimary)
-                Text("Scan your NFC token to remove all restrictions. The forest stops growing.")
-                    .font(.grotesk(13.5)).foregroundStyle(PW.textMuted)
-                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 10).padding(.horizontal, 20)
+                        // Broken padlock — "turn off entirely" — distinct from the
+                        // closed padlock the Emergency-unlock screen carries.
+                        GlyphOrb(size: 76, systemName: "lock.slash", tint: PW.clay)
+                            .padding(.bottom, 20)
+                        Text("Turn off Paperweight")
+                            .font(.spectral(25)).foregroundStyle(PW.textPrimary)
+                            .multilineTextAlignment(.center)
+                        Text("Scan your NFC token to remove all restrictions. The forest stops growing.")
+                            .font(.grotesk(13.5)).foregroundStyle(PW.textMuted)
+                            .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 10).padding(.horizontal, 20)
 
-                Spacer(minLength: 24)
+                        Spacer(minLength: 24)
 
-                // Three actions, descending in visual weight: filled clay,
-                // then outlined, then plain text. All clay, never sage —
-                // this whole screen is an exit. AccentButton is sage-filled
-                // and doesn't belong here.
-                let canScan = vm.config.registeredNFCTagUID != nil
-                Button { Task { await scanAndDisable() } } label: {
-                    HStack(spacing: 10) {
-                        Image(systemName: "wave.3.right").font(.system(size: 17, weight: .medium))
-                        Text("Scan NFC token…").font(.grotesk(15, weight: .semibold))
+                        // Three actions, descending in visual weight: filled clay,
+                        // then outlined, then plain text. All clay, never sage —
+                        // this whole screen is an exit. AccentButton is sage-filled
+                        // and doesn't belong here.
+                        let canScan = vm.config.registeredNFCTagUID != nil
+                        Button { Task { await scanAndDisable() } } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "wave.3.right").font(.system(size: 17, weight: .medium))
+                                Text("Scan NFC token…").font(.grotesk(15, weight: .semibold))
+                            }
+                            .foregroundStyle(PW.clay)
+                            .frame(maxWidth: .infinity)
+                            .frame(minHeight: 48)
+                            .background(PW.clay.opacity(0.12))
+                            .clipShape(RoundedRectangle(cornerRadius: 14))
+                            .opacity(canScan ? 1 : 0.4)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(!canScan)
+                        .padding(.bottom, 12)
+
+                        Button { showingRecoveryEntry = true } label: {
+                            Text("Use a recovery code")
+                                .font(.grotesk(14, weight: .semibold))
+                                .foregroundStyle(PW.textMuted)
+                                .frame(maxWidth: .infinity)
+                                .frame(minHeight: 46)
+                                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.12), lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.bottom, 12)
+
+                        Button { dismiss() } label: {
+                            Text("Not now")
+                                .font(.grotesk(15, weight: .semibold))
+                                .foregroundStyle(PW.textMuted)
+                                .frame(maxWidth: .infinity)
+                                .frame(minHeight: 44)
+                        }
+                        .buttonStyle(.plain)
+
+                        Divider().overlay(PW.hairline).padding(.top, 22)
+
+                        coolOffSection.padding(.top, 18)
+
+                        Spacer(minLength: 8)
                     }
-                    .foregroundStyle(PW.clay)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 48)
-                    .background(PW.clay.opacity(0.12))
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
-                    .opacity(canScan ? 1 : 0.4)
+                    .padding(.horizontal, 26)
+                    .padding(.bottom, 30)
+                    .frame(maxWidth: .infinity, minHeight: geo.size.height)
                 }
-                .buttonStyle(.plain)
-                .disabled(!canScan)
-                .padding(.bottom, 12)
-
-                Button { showingRecoveryEntry = true } label: {
-                    Text("Use a recovery code")
-                        .font(.grotesk(14, weight: .semibold))
-                        .foregroundStyle(PW.textMuted)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 46)
-                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.12), lineWidth: 1))
-                }
-                .buttonStyle(.plain)
-                .padding(.bottom, 12)
-
-                Button { dismiss() } label: {
-                    Text("Not now")
-                        .font(.grotesk(15, weight: .semibold))
-                        .foregroundStyle(PW.textMuted)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 44)
-                }
-                .buttonStyle(.plain)
-
-                Divider().overlay(PW.hairline).padding(.top, 22)
-
-                coolOffSection.padding(.top, 18)
-
-                Spacer(minLength: 8)
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .padding(.horizontal, 26)
-            .padding(.bottom, 30)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(PW.surfaceRaised.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -116,7 +124,7 @@ struct DisablePaperweightSheet: View {
                     .font(.grotesk(13.5, weight: .semibold)).foregroundStyle(PW.clay)
                 Text("Lifts \(release.formatted(.relative(presentation: .named))) (\(release.formatted(date: .abbreviated, time: .shortened))).",
                      comment: "A relative time ('in 2 days'), then the exact date and time")
-                    .font(.grotesk(13)).foregroundStyle(PW.textFaint)
+                    .font(.grotesk(13)).foregroundStyle(PW.textLabel)
                     .multilineTextAlignment(.center)
                 Button("Cancel timed unlock") { vm.cancelCoolOffUnlock() }
                     .font(.grotesk(13)).foregroundStyle(PW.clay)
@@ -134,6 +142,7 @@ struct DisablePaperweightSheet: View {
                 .buttonStyle(.plain)
                 Text("Releases on its own after a \(vm.config.coolOffDays)-day cool-off.")
                     .font(.grotesk(13)).foregroundStyle(PW.textLabel)
+                    .multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity)
         }
