@@ -4,7 +4,8 @@ struct UnlockView: View {
     @ObservedObject var vm: HomeViewModel
     @StateObject private var unlockService = UnlockService(
         nfcService: NFCService.shared,
-        restrictionService: RestrictionService()
+        restrictionService: RestrictionService(),
+        countdown: UnlockActivityPresenter()
     )
     @State private var error: Error?
     @State private var showingRecoveryEntry = false

@@ -6,7 +6,8 @@ struct HomeView: View {
     @StateObject private var vm = HomeViewModel(
         configStore: ConfigStore(),
         familyService: FamilyControlsService(),
-        restrictionService: RestrictionService()
+        restrictionService: RestrictionService(),
+        countdown: UnlockActivityPresenter()
     )
     @ObservedObject private var shortcutManager = ShortcutManager.shared
     #if DEBUG

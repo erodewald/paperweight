@@ -11,6 +11,7 @@ final class UnlockService: ObservableObject {
     private let restrictionService: RestrictionService
     private let widgetStore: WidgetSnapshotStore
     private let scheduleService: ScheduleService
+    private let countdown: UnlockCountdownPresenting?
     private var relockTask: Task<Void, Never>?
 
     init(
@@ -18,13 +19,15 @@ final class UnlockService: ObservableObject {
         nfcService: NFCServiceProtocol,
         restrictionService: RestrictionService = RestrictionService(),
         widgetStore: WidgetSnapshotStore = WidgetSnapshotStore(),
-        scheduleService: ScheduleService = .shared
+        scheduleService: ScheduleService = .shared,
+        countdown: UnlockCountdownPresenting? = nil
     ) {
         self.configStore = configStore
         self.nfcService = nfcService
         self.restrictionService = restrictionService
         self.widgetStore = widgetStore
         self.scheduleService = scheduleService
+        self.countdown = countdown
     }
 
     func registerTag() async throws {
@@ -78,6 +81,13 @@ final class UnlockService: ObservableObject {
         // apps. The monitor extension re-shields at the expiry regardless.
         scheduleService.sync(config: config)
         scheduleRelock(after: duration)
+
+        // Built from the saved config, so it can only show the real expiry.
+        if let shown = UnlockCountdown(config: config) {
+            countdown?.start(shown)
+        } else {
+            countdown?.end()
+        }
     }
 
     func relock() {
@@ -85,6 +95,7 @@ final class UnlockService: ObservableObject {
         relockTask = nil
         isUnlocked = false
         unlockExpiresAt = nil
+        countdown?.end()
 
         var config = configStore.load()
         config.unlockExpiresAt = nil
@@ -97,7 +108,8 @@ final class UnlockService: ObservableObject {
 
     /// Re-establishes an unlock that outlived the process — call on launch and on
     /// foreground. Expired unlocks re-lock immediately; live ones get their timer
-    /// back for whatever time is left.
+    /// back for whatever time is left. The Lock Screen countdown is left alone:
+    /// it outlives the app on its own, and one the user swiped away stays gone.
     func resumeIfUnlocked() {
         let config = configStore.load()
         guard let expiry = config.unlockExpiresAt else { return }

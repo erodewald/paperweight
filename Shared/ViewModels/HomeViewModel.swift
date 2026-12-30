@@ -18,17 +18,20 @@ final class HomeViewModel: ObservableObject {
     private let familyService: FamilyControlsServiceProtocol
     private let restrictionService: RestrictionService
     private let widgetStore: WidgetSnapshotStore
+    private let countdown: UnlockCountdownPresenting?
 
     init(
         configStore: ConfigStore = ConfigStore(),
         familyService: FamilyControlsServiceProtocol,
         restrictionService: RestrictionService = RestrictionService(),
-        widgetStore: WidgetSnapshotStore = WidgetSnapshotStore()
+        widgetStore: WidgetSnapshotStore = WidgetSnapshotStore(),
+        countdown: UnlockCountdownPresenting? = nil
     ) {
         self.configStore = configStore
         self.familyService = familyService
         self.restrictionService = restrictionService
         self.widgetStore = widgetStore
+        self.countdown = countdown
         self.config = configStore.load()
         enforceCoolOffExpiry()
         publishWidgetSnapshot()
@@ -55,6 +58,7 @@ final class HomeViewModel: ObservableObject {
         config.unlockExpiresAt = nil
         try configStore.save(config)
         restrictionService.removeAll()
+        countdown?.end()
         publishWidgetSnapshot()
     }
 
@@ -69,6 +73,7 @@ final class HomeViewModel: ObservableObject {
         config.unlockExpiresAt = nil
         try? configStore.save(config)
         restrictionService.removeAll()
+        countdown?.end()
         publishWidgetSnapshot()
     }
 
@@ -159,6 +164,7 @@ final class HomeViewModel: ObservableObject {
         enforceCoolOffExpiry()
         enforceUnlockExpiry()
         defer { publishWidgetSnapshot() }
+        if !config.isEnabled || !config.isUnlocked() { countdown?.end() }
         guard config.isEnabled, !config.isUnlocked() else {
             restrictionService.removeAll()
             return
