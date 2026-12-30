@@ -19,6 +19,12 @@ Release notes come from `docs/releases/<version>.md` when that file exists, so w
 App Store "What's New" text there first and the GitHub release reuses it. Without the file,
 GitHub generates notes from the merged pull requests.
 
+The release and CI workflows both run on GitHub's `xcode-27` runner, which builds with
+Xcode 27 and the iOS 27 SDK. App Store Connect requires that SDK for uploads from April
+2027. The release stops in its first step if the runner's newest iOS SDK is older than 27.
+When moving to a later Xcode, change `runs-on` in both workflows and the floor in that step
+together.
+
 Everything below is the one-time setup behind that.
 
 ---

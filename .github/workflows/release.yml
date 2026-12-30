@@ -40,7 +40,8 @@ permissions:
 jobs:
   testflight:
     name: Build & upload to TestFlight
-    runs-on: macos-26
+    # GitHub names this image after Xcode, not macOS: there is no macos-27 label.
+    runs-on: xcode-27
     timeout-minutes: 60
 
     steps:
@@ -60,9 +61,9 @@ jobs:
           xcodebuild -version
           sdk=$(xcodebuild -showsdks | grep -oE 'iphoneos[0-9]+' | grep -oE '[0-9]+' | sort -n | tail -1)
           echo "Newest installed iOS SDK: $sdk"
-          if [ -z "$sdk" ] || [ "$sdk" -lt 26 ]; then
-            echo "::error::This runner's newest iOS SDK is ${sdk:-none}, but App Store Connect requires 26 or later."
-            echo "::error::The runner image needs an Xcode that ships the iOS 26 SDK — see runs-on for this job."
+          if [ -z "$sdk" ] || [ "$sdk" -lt 27 ]; then
+            echo "::error::This runner's newest iOS SDK is ${sdk:-none}, but Paperweight ships with 27 or later (required by App Store Connect from April 2027)."
+            echo "::error::The runner image needs an Xcode that ships the iOS 27 SDK — see runs-on for this job."
             exit 1
           fi
 
