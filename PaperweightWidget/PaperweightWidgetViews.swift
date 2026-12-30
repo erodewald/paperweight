@@ -223,9 +223,9 @@ struct RibbonWidgetView: View {
                     .foregroundStyle(PW.textFaint)
                 WidgetHeadline(value: copy.value, now: entry.date,
                                font: .grotesk(24, weight: .bold), color: state.headlineColor)
-                Text(copy.caption)
+                Text(copy.planned ?? copy.caption)
                     .font(.spectral(12, italic: true))
-                    .foregroundStyle(PW.encourage)
+                    .foregroundStyle(copy.planned == nil ? PW.encourage : PW.sage)
                     .lineLimit(2)
             }
             Spacer(minLength: 0)

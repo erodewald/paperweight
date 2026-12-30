@@ -1,19 +1,32 @@
 // Paperweight/Views/DayExceptionsView.swift
 import SwiftUI
 
+/// One ask to show a planned day in the list. Each tap makes a new one, so a
+/// second tap for the same day still counts as a change.
+struct PlannedDayRequest: Equatable {
+    /// Nil, or a day since removed, opens the list with nothing pulsed.
+    let dayID: UUID?
+    private let token = UUID()
+
+    init(dayID: UUID?) { self.dayID = dayID }
+}
+
 /// Planned days off and quiet days. A `List` rather than a `GroupedCard` so
 /// swipe-to-remove comes for free; styled to sit with the grouped cards.
 struct DayExceptionsView: View {
     @ObservedObject var vm: HomeViewModel
-    /// The row to pulse on arrival — the planned day that brought the user
-    /// here from Home or a widget. Nil when the list was opened on its own.
-    var highlight: UUID? = nil
+    /// The row to pulse — the planned day that brought the user here from Home
+    /// or a widget. Nil when the list was opened on its own. A binding, so a
+    /// widget tap that arrives with the list already open reaches it.
+    var request: Binding<PlannedDayRequest?> = .constant(nil)
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Opacity of the sage ring around the highlighted row. Driven to 1 with a
     /// repeating animation, then eased back to 0, so the row beats a few times
     /// and settles rather than staying lit.
     @State private var pulse: Double = 0
+    /// Fades the ring out. Held so a second tap restarts it.
+    @State private var fade: Task<Void, Never>?
 
     /// One sheet, one presentation target: SwiftUI honours only one `.sheet`
     /// per view, so add and edit share it.
@@ -38,6 +51,7 @@ struct DayExceptionsView: View {
         ScrollViewReader { proxy in
             list
                 .onAppear { beginHighlight(scrollingWith: proxy) }
+                .onChange(of: request.wrappedValue) { _, _ in beginHighlight(scrollingWith: proxy) }
         }
     }
 
@@ -155,7 +169,7 @@ struct DayExceptionsView: View {
     /// covers the inset-grouped cell edge to edge.
     @ViewBuilder
     private func rowBackground(for e: DayException) -> some View {
-        if e.id == highlight {
+        if e.id == request.wrappedValue?.dayID {
             PW.surface
                 .overlay(
                     RoundedRectangle(cornerRadius: 10)
@@ -170,18 +184,20 @@ struct DayExceptionsView: View {
 
     /// Scrolls the highlighted row into view and beats its ring three times,
     /// then lets it fade. Under Reduce Motion the ring simply shows and fades,
-    /// no beating. Nothing happens when `highlight` names no row: the day was
+    /// no beating. Nothing happens when the request names no row: the day was
     /// removed between the widget's last refresh and the tap.
     private func beginHighlight(scrollingWith proxy: ScrollViewProxy) {
-        guard let highlight, upcoming.contains(where: { $0.id == highlight }) else { return }
-        proxy.scrollTo(highlight, anchor: .center)
+        guard let id = request.wrappedValue?.dayID, upcoming.contains(where: { $0.id == id }) else { return }
+        fade?.cancel()
+        proxy.scrollTo(id, anchor: .center)
         if reduceMotion {
             pulse = 1
         } else {
             withAnimation(.easeInOut(duration: 0.45).repeatCount(5, autoreverses: true)) { pulse = 1 }
         }
-        Task { @MainActor in
+        fade = Task { @MainActor in
             try? await Task.sleep(for: .seconds(reduceMotion ? 1.8 : 2.4))
+            guard !Task.isCancelled else { return }
             withAnimation(.easeOut(duration: 0.8)) { pulse = 0 }
         }
     }

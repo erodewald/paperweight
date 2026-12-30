@@ -116,11 +116,14 @@ extension WidgetSnapshot {
     /// The planned day deciding the schedule at `date`, when the state is one
     /// the schedule decides. Nil in every other state: a timed unlock or a
     /// cool-off outranks the schedule, and a setup gate outranks everything,
-    /// so calling out a planned day there would name the wrong cause.
+    /// so calling out a planned day there would name the wrong cause. `.off` is
+    /// both: disarmed, or armed and open with no boundary in reach, which is
+    /// what a very long day off looks like. Only the armed one has a day to name.
     func plannedDay(at date: Date, calendar: Calendar = .current) -> DayException? {
         switch state(at: date, calendar: calendar) {
         case .quietBounded, .quietOpen, .freeWindow: break
-        case .unwritten, .notAuthorized, .nothingChosen, .noWayBack, .off, .timedUnlock, .coolOff: return nil
+        case .off: guard isArmed else { return nil }
+        case .unwritten, .notAuthorized, .nothingChosen, .noWayBack, .timedUnlock, .coolOff: return nil
         }
         return resolver(calendar: calendar).exception(on: DayKey(date, calendar: calendar))
     }

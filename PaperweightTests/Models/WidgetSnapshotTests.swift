@@ -219,6 +219,25 @@ final class WidgetSnapshotTests: XCTestCase {
         XCTAssertNotNil(s.plannedDay(at: reference))
     }
 
+    /// A day off longer than the resolver looks ahead has no boundary to count
+    /// to, so the state is `.off`. It is still the planned day that opened it.
+    func test_plannedDay_coversADayOffWithNoBoundaryInReach() {
+        var s = readySnapshot(schedule: .weekdayEvenings())
+        let long = DayException(firstDay: DayKey(year: 2026, month: 1, day: 4),
+                                lastDay: DayKey(year: 2026, month: 4, day: 4), treatment: .openAllDay)
+        s.dayExceptions = [long]
+        XCTAssertEqual(s.state(at: reference), .off)
+        XCTAssertEqual(s.plannedDay(at: reference)?.id, long.id)
+    }
+
+    func test_plannedDay_nilWhenDisarmed() {
+        var s = readySnapshot(schedule: .weekdayEvenings())
+        let sunday = DayKey(year: 2026, month: 1, day: 4)
+        s.dayExceptions = [DayException(firstDay: sunday, lastDay: sunday, treatment: .quietAllDay)]
+        s.isArmed = false
+        XCTAssertNil(s.plannedDay(at: reference))
+    }
+
     /// A timed unlock is the reason the shield is down, not the planned day, so
     /// the unlock keeps its own copy and its own link.
     func test_plannedDay_yieldsToATimedUnlock() {

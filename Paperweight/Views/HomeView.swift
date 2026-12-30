@@ -20,10 +20,12 @@ struct HomeView: View {
     @State private var showUnlockSetup = false
     @State private var showNeedsApps = false
     @State private var showingSchedule = false
-    /// Pushes the planned-days list; `highlightedPlannedDayID` is the row it
-    /// pulses on arrival, set by the Home callout row or a widget deep link.
+    /// Pushes the planned-days list; `plannedDayRequest` names the row it
+    /// pulses, set by the Home callout row or a widget deep link.
     @State private var showingPlannedDays = false
-    @State private var highlightedPlannedDayID: UUID?
+    @State private var plannedDayRequest: PlannedDayRequest?
+    /// A widget link that arrived under a sheet, opened once the sheet closes.
+    @State private var heldPlannedDay: PlannedDayRequest?
     /// Selection captured when the picker opens, to detect (and gate) removals.
     @State private var selectionSnapshot: FamilyActivitySelection?
     @State private var selectionRevertMessage: String?
@@ -78,7 +80,7 @@ struct HomeView: View {
             // lockedState, and openState swap out from under it as config changes.
             .navigationDestination(isPresented: $showingSchedule) { ScheduleView(vm: vm) }
             .navigationDestination(isPresented: $showingPlannedDays) {
-                DayExceptionsView(vm: vm, highlight: highlightedPlannedDayID)
+                DayExceptionsView(vm: vm, request: $plannedDayRequest)
             }
             .onAppear {
                 // Already quiet at launch: start fully grown rather than replaying
@@ -124,6 +126,11 @@ struct HomeView: View {
         }
         .onChange(of: shortcutManager.pendingShortcutType) { _, _ in handlePendingShortcut() }
         .onOpenURL { url in handleWidgetLink(url) }
+        .onChange(of: isCovered) { _, covered in
+            guard !covered, let held = heldPlannedDay else { return }
+            heldPlannedDay = nil
+            openPlannedDay(held)
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 vm.refresh()
@@ -413,7 +420,7 @@ struct HomeView: View {
     /// the planned-days list, pulsed so there is no hunting for it.
     private func plannedDayRow(_ e: DayException) -> some View {
         Button {
-            openPlannedDay(id: e.id)
+            openPlannedDay(PlannedDayRequest(dayID: e.id))
         } label: {
             HStack(spacing: 10) {
                 Circle().fill(PW.sage).frame(width: 6, height: 6)
@@ -445,12 +452,21 @@ struct HomeView: View {
         .accessibilityHint(Text("Opens this planned day", comment: "Accessibility hint on the Home callout row"))
     }
 
-    /// Pushes the planned-days list with `id` pulsing. Pops the schedule first:
-    /// two `isPresented` destinations true at once is a state the stack can't
-    /// show, and a widget tap can arrive with the schedule open.
-    private func openPlannedDay(id: UUID?) {
+    /// Whether one of Home's own sheets is up, hiding anything pushed below it.
+    private var isCovered: Bool { showingPicker || showingDisableSheet || showUnlockSetup }
+
+    /// Pushes the planned-days list with the requested day pulsing. Pops the
+    /// schedule first: two `isPresented` destinations true at once is a state
+    /// the stack can't show, and a widget tap can arrive with the schedule open.
+    /// Under a sheet it waits rather than closing it: closing the app picker
+    /// would commit a selection the user hasn't finished.
+    private func openPlannedDay(_ request: PlannedDayRequest) {
+        guard !isCovered else {
+            heldPlannedDay = request
+            return
+        }
         showingSchedule = false
-        highlightedPlannedDayID = id
+        plannedDayRequest = request
         showingPlannedDays = true
     }
 
@@ -546,7 +562,7 @@ struct HomeView: View {
                 // A widget tapped while a planned day was in force. An id the
                 // list no longer has (the day was removed) still opens the list;
                 // nothing pulses.
-                openPlannedDay(id: DayException.plannedDayID(from: url))
+                openPlannedDay(PlannedDayRequest(dayID: DayException.plannedDayID(from: url)))
             default:
                 break   // "home" — the root is already what's on screen
             }
