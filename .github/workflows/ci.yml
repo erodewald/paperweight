@@ -77,42 +77,6 @@ jobs:
             -destination "platform=iOS Simulator,name=$SIM_NAME" \
             CODE_SIGNING_ALLOWED=NO
 
-      # TEMPORARY: removed before review. Unsigned Release archive, no upload.
-      - name: Probe Release archive
-        run: |
-          set -euo pipefail
-          xcodebuild -showsdks
-          xcodebuild archive -project Paperweight.xcodeproj -scheme Paperweight \
-            -configuration Release -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/P.xcarchive" CODE_SIGNING_ALLOWED=NO
-          app="$RUNNER_TEMP/P.xcarchive/Products/Applications/Paperweight.app"
-          plutil -p "$app/Info.plist"
-          ls -R "$app" | head -80
-          xcodebuild -help | sed -n '/exportOptionsPlist/,$p'
-
-      # TEMPORARY: does the app launch under the iOS 27 scene requirement?
-      - name: Probe app launch
-        env:
-          SIM_NAME: ${{ steps.sim.outputs.name }}
-        run: |
-          set -euo pipefail
-          xcrun simctl boot "$SIM_NAME" || true
-          xcrun simctl bootstatus "$SIM_NAME"
-          app=$(find ~/Library/Developer/Xcode/DerivedData -path '*Debug-iphonesimulator/Paperweight.app' -maxdepth 6 | head -1)
-          xcrun simctl install "$SIM_NAME" "$app"
-          xcrun simctl launch "$SIM_NAME" media.baltar.paperweight
-          sleep 15
-          xcrun simctl spawn "$SIM_NAME" launchctl list | grep media.baltar.paperweight
-          xcrun simctl io "$SIM_NAME" screenshot "$RUNNER_TEMP/launch.png"
-
-      - name: Keep launch screenshot
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: launch
-          path: ${{ runner.temp }}/launch.png
-          retention-days: 1
-
       - name: Run unit tests
         env:
           SIM_NAME: ${{ steps.sim.outputs.name }}
