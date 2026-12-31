@@ -126,7 +126,7 @@ final class UnlockService: ObservableObject {
         relockTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(max(0, delay)))
             guard !Task.isCancelled else { return }
-            await self?.relock()
+            self?.relock()
         }
     }
 

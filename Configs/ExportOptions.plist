@@ -3,7 +3,7 @@
 <!--
 	Export options for the TestFlight release workflow.
 
-	Key values and their defaults were read from `xcodebuild -help` on Xcode 26.6
+	Key values and their defaults were read from `xcodebuild -help` on Xcode 27.1
 	rather than from memory, because a wrong value here fails at export — after
 	the entire archive has already been built.
 
