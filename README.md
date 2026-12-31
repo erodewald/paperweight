@@ -20,6 +20,7 @@ An iOS focus tool built on Apple's Screen Time (Family Controls) framework. Ever
 - **CryptoKit** — SHA-256 hashing for recovery codes (stored hashed, never in plaintext).
 - **App Group** (`group.media.baltar.paperweight`) — shares config between the app and the monitor extension.
 - **WidgetKit** — small/medium Home Screen and circular/rectangular Lock Screen widgets, driven by a token-free `WidgetSnapshot` in the App Group so the widget never links FamilyControls. Read-only: no arming or disarming from a widget.
+- **ActivityKit** — a Lock Screen countdown for the timed NFC unlock. It is ended as soon as it starts, with a dismissal date at the expiry, because that is the only way iOS removes it on time while the app is suspended without a push server. The cost is that it doesn't show in the Dynamic Island.
 - **Localization** — one String Catalog in `Shared/Resources`, synced by `Scripts/strings-sync.sh`; see [docs/LOCALIZATION.md](docs/LOCALIZATION.md). Ships in English, Spanish, Dutch, Japanese and Korean; translations are machine-made and marked for review until a speaker checks them.
 
 ```

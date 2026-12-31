@@ -227,5 +227,53 @@ final class HomeViewModelTests: XCTestCase {
         XCTAssertEqual(vm.removeDayException(id: e.id), .truncatedToToday)
         XCTAssertTrue(vm.truncatedDayExceptionIDs.contains(e.id))
     }
+
+    // MARK: Lock Screen countdown
+
+    /// A view model over a config with an unlock expiring `seconds` from now,
+    /// and the countdown that unlock put on screen.
+    @MainActor
+    private func makeUnlocked(expiringIn seconds: TimeInterval) throws -> (HomeViewModel, MockUnlockCountdown) {
+        familyService.isAuthorized = true
+        let start = Date().addingTimeInterval(-60)
+        var config = PaperweightConfig()
+        config.isEnabled = true
+        config.unlockExpiresAt = Date().addingTimeInterval(seconds)
+        try configStore.save(config)
+        let countdown = MockUnlockCountdown()
+        countdown.start(try XCTUnwrap(UnlockCountdown(config: config, now: start)))
+        let vm = HomeViewModel(configStore: configStore, familyService: familyService,
+                               restrictionService: restrictionService, widgetStore: widgetStore,
+                               countdown: countdown)
+        return (vm, countdown)
+    }
+
+    @MainActor
+    func test_refreshMidUnlock_keepsTheCountdown() throws {
+        let (vm, countdown) = try makeUnlocked(expiringIn: 600)
+        vm.refresh()
+        XCTAssertNotNil(countdown.showing)
+    }
+
+    @MainActor
+    func test_refreshAfterTheExpiry_endsTheCountdown() throws {
+        let (vm, countdown) = try makeUnlocked(expiringIn: -1)
+        vm.refresh()
+        XCTAssertNil(countdown.showing)
+    }
+
+    @MainActor
+    func test_turningPaperweightOffMidUnlock_endsTheCountdown() async throws {
+        let (vm, countdown) = try makeUnlocked(expiringIn: 600)
+        try await vm.disablePaperweight()
+        XCTAssertNil(countdown.showing)
+    }
+
+    @MainActor
+    func test_recoveryCodeMidUnlock_endsTheCountdown() throws {
+        let (vm, countdown) = try makeUnlocked(expiringIn: 600)
+        vm.disableWithRecoveryCode(UUID())
+        XCTAssertNil(countdown.showing)
+    }
 }
 #endif

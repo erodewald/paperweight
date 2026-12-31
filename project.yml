@@ -145,9 +145,11 @@ targets:
       - path: Shared/Models/ScheduleResolver.swift
       - path: Shared/Models/WidgetSnapshot.swift
       - path: Shared/Models/WidgetPresentation.swift
+      - path: Shared/Models/UnlockCountdown.swift
       - path: Shared/Store/WidgetSnapshotStore.swift
       - path: Shared/Resources/Localizable.xcstrings
       - path: Paperweight/Views/Components/QuietGlassMotifs.swift
+      - path: Paperweight/LiveActivity/UnlockActivityAttributes.swift
       - path: Paperweight/Resources/Fonts
         buildPhase: resources
     settings:
@@ -161,6 +163,7 @@ targets:
         com.apple.security.application-groups:
           - group.media.baltar.paperweight
     dependencies:
+      - sdk: ActivityKit.framework
       - sdk: WidgetKit.framework
       - sdk: SwiftUI.framework
 
