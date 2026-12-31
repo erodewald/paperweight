@@ -6,7 +6,8 @@ struct HomeView: View {
     @StateObject private var vm = HomeViewModel(
         configStore: ConfigStore(),
         familyService: FamilyControlsService(),
-        restrictionService: RestrictionService()
+        restrictionService: RestrictionService(),
+        countdown: UnlockActivityPresenter()
     )
     @ObservedObject private var shortcutManager = ShortcutManager.shared
     #if DEBUG
@@ -20,6 +21,12 @@ struct HomeView: View {
     @State private var showUnlockSetup = false
     @State private var showNeedsApps = false
     @State private var showingSchedule = false
+    /// Pushes the planned-days list; `plannedDayRequest` names the row it
+    /// pulses, set by the Home callout row or a widget deep link.
+    @State private var showingPlannedDays = false
+    @State private var plannedDayRequest: PlannedDayRequest?
+    /// A widget link that arrived under a sheet, opened once the sheet closes.
+    @State private var heldPlannedDay: PlannedDayRequest?
     /// Selection captured when the picker opens, to detect (and gate) removals.
     @State private var selectionSnapshot: FamilyActivitySelection?
     @State private var selectionRevertMessage: String?
@@ -41,6 +48,14 @@ struct HomeView: View {
         #endif
         guard vm.config.isEnabled else { return false }
         return !vm.config.resolver.isFree(at: Date())
+    }
+
+    /// The planned day deciding the schedule right now, while armed. It is the
+    /// one thing the weekly grid on the Schedule screen cannot show, so Home
+    /// names it wherever the lock (or the day off) came from it.
+    private var plannedDayNow: DayException? {
+        guard vm.config.isEnabled else { return nil }
+        return vm.config.resolver.exception(on: .today())
     }
 
     var body: some View {
@@ -65,6 +80,9 @@ struct HomeView: View {
             // keep this on the Group, not inside the branches, since setupState,
             // lockedState, and openState swap out from under it as config changes.
             .navigationDestination(isPresented: $showingSchedule) { ScheduleView(vm: vm) }
+            .navigationDestination(isPresented: $showingPlannedDays) {
+                DayExceptionsView(vm: vm, request: $plannedDayRequest)
+            }
             .onAppear {
                 // Already quiet at launch: start fully grown rather than replaying
                 // the sprout, which would read as though the lock just happened.
@@ -109,6 +127,11 @@ struct HomeView: View {
         }
         .onChange(of: shortcutManager.pendingShortcutType) { _, _ in handlePendingShortcut() }
         .onOpenURL { url in handleWidgetLink(url) }
+        .onChange(of: isCovered) { _, covered in
+            guard !covered, let held = heldPlannedDay else { return }
+            heldPlannedDay = nil
+            openPlannedDay(held)
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 vm.refresh()
@@ -162,6 +185,11 @@ struct HomeView: View {
                     } ?? String(localized: "Down until you say otherwise", bundle: L10n.bundle),
                     borderColor: PW.dawnGlow.opacity(0.4),
                     glow: true)
+
+                if let planned = plannedDayNow {
+                    plannedDayRow(planned)
+                        .padding(.top, 12)
+                }
 
                 if let status {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -269,6 +297,11 @@ struct HomeView: View {
                             return String(localized: "Locks at \(at) · in \(inn)", bundle: L10n.bundle,
                                           comment: "A time, then a duration")
                         })
+
+                    if let planned = plannedDayNow {
+                        plannedDayRow(planned)
+                            .padding(.top, 12)
+                    }
 
                     if !(vm.config.schedule?.isEmpty ?? true) || !vm.config.dayExceptions.isEmpty {
                         WeekStrip(resolver: vm.config.resolver, week: DayKey.weekAhead(from: .today()))
@@ -383,6 +416,61 @@ struct HomeView: View {
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(borderColor, lineWidth: 1))
     }
 
+    /// "● Planned · Demo day   Quiet all day ›" — the reason today doesn't
+    /// follow the weekly grid, and the way to it. Tapping lands on that row in
+    /// the planned-days list, pulsed so there is no hunting for it.
+    private func plannedDayRow(_ e: DayException) -> some View {
+        Button {
+            openPlannedDay(PlannedDayRequest(dayID: e.id))
+        } label: {
+            HStack(spacing: 10) {
+                Circle().fill(PW.sage).frame(width: 6, height: 6)
+                Text(e.plannedLine())
+                    .font(.grotesk(15))
+                    .foregroundStyle(PW.textPrimary)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                // The kind sits after the name when there is a name; when the
+                // note is empty the kind *is* the name and would repeat.
+                if e.callout() != e.treatment.title() {
+                    Text(e.treatment.title())
+                        .font(.grotesk(13))
+                        .foregroundStyle(PW.textMuted)
+                        .lineLimit(1)
+                }
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(PW.textFaint)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .background(PW.surface)
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(PW.sage.opacity(0.35), lineWidth: 1))
+        .accessibilityHint(Text("Opens this planned day", comment: "Accessibility hint on the Home callout row"))
+    }
+
+    /// Whether one of Home's own sheets is up, hiding anything pushed below it.
+    private var isCovered: Bool { showingPicker || showingDisableSheet || showUnlockSetup }
+
+    /// Pushes the planned-days list with the requested day pulsing. Pops the
+    /// schedule first: two `isPresented` destinations true at once is a state
+    /// the stack can't show, and a widget tap can arrive with the schedule open.
+    /// Under a sheet it waits rather than closing it: closing the app picker
+    /// would commit a selection the user hasn't finished.
+    private func openPlannedDay(_ request: PlannedDayRequest) {
+        guard !isCovered else {
+            heldPlannedDay = request
+            return
+        }
+        showingSchedule = false
+        plannedDayRequest = request
+        showingPlannedDays = true
+    }
+
     private func progressBar(elapsed: Double) -> some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
@@ -471,6 +559,11 @@ struct HomeView: View {
                 showUnlockSetup = true
             case "unlock":
                 showingDisableSheet = true
+            case DayException.deepLinkHost:
+                // A widget tapped while a planned day was in force. An id the
+                // list no longer has (the day was removed) still opens the list;
+                // nothing pulses.
+                openPlannedDay(PlannedDayRequest(dayID: DayException.plannedDayID(from: url)))
             default:
                 break   // "home" — the root is already what's on screen
             }

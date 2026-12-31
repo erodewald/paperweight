@@ -5,6 +5,7 @@ import SwiftUI
 struct PaperweightWidgetBundle: WidgetBundle {
     var body: some Widget {
         PaperweightWidget()
+        UnlockLiveActivity()
     }
 }
 

@@ -29,6 +29,8 @@
 	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>SentryDSN</key>
 	<string>$(SENTRY_DSN)</string>
 	<key>NFCReaderUsageDescription</key>

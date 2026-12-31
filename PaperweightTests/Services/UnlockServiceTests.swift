@@ -126,5 +126,94 @@ final class UnlockServiceTests: XCTestCase {
 
         XCTAssertFalse(shield.shieldApplicationsWasSet)
     }
+
+    // MARK: Lock Screen countdown
+
+    @MainActor
+    private func makeService(countdown: MockUnlockCountdown, enabled: Bool = true) throws -> UnlockService {
+        var config = PaperweightConfig()
+        config.isEnabled = enabled
+        config.registeredNFCTagUID = "AABBCCDD"
+        try configStore.save(config)
+        return UnlockService(configStore: configStore, nfcService: nfcService,
+                             restrictionService: restrictionService, widgetStore: widgetStore,
+                             scheduleService: scheduleService, countdown: countdown)
+    }
+
+    @MainActor
+    func test_tappingTheToken_startsACountdownToTheSavedExpiry() async throws {
+        let countdown = MockUnlockCountdown()
+        let service = try makeService(countdown: countdown)
+
+        try await service.unlock()
+
+        XCTAssertEqual(countdown.started.count, 1)
+        let shown = try XCTUnwrap(countdown.showing)
+        XCTAssertEqual(shown.expiresAt, service.unlockExpiresAt)
+        let saved = try XCTUnwrap(configStore.load().unlockExpiresAt)
+        XCTAssertEqual(shown.expiresAt.timeIntervalSince(saved), 0, accuracy: 0.001)
+    }
+
+    @MainActor
+    func test_wrongToken_startsNoCountdown() async throws {
+        let countdown = MockUnlockCountdown()
+        let service = try makeService(countdown: countdown)
+        nfcService.mockUID = "FFEEDDCC"
+
+        try? await service.unlock()
+
+        XCTAssertTrue(countdown.started.isEmpty)
+    }
+
+    @MainActor
+    func test_relock_endsTheCountdown() throws {
+        let countdown = MockUnlockCountdown()
+        let service = try makeService(countdown: countdown)
+
+        service.grantUnlock(duration: 15 * 60)
+        service.relock()
+
+        XCTAssertNil(countdown.showing)
+    }
+
+    /// Coming back to the app must neither restart the countdown nor move the
+    /// expiry.
+    @MainActor
+    func test_resumeMidUnlock_leavesTheCountdownAndTheExpiryAlone() throws {
+        let countdown = MockUnlockCountdown()
+        let service = try makeService(countdown: countdown)
+        service.grantUnlock(duration: 15 * 60)
+        let expiry = configStore.load().unlockExpiresAt
+
+        service.resumeIfUnlocked()
+
+        XCTAssertEqual(countdown.started.count, 1)
+        XCTAssertNotNil(countdown.showing)
+        XCTAssertEqual(configStore.load().unlockExpiresAt, expiry)
+    }
+
+    @MainActor
+    func test_resumeAfterTheExpiry_endsTheCountdown() throws {
+        let countdown = MockUnlockCountdown()
+        let service = try makeService(countdown: countdown)
+        service.grantUnlock(duration: 15 * 60)
+        var config = configStore.load()
+        config.unlockExpiresAt = Date().addingTimeInterval(-1)
+        try configStore.save(config)
+
+        service.resumeIfUnlocked()
+
+        XCTAssertNil(countdown.showing)
+    }
+
+    @MainActor
+    func test_unlockWhilePaperweightIsOff_startsNoCountdown() throws {
+        let countdown = MockUnlockCountdown()
+        let service = try makeService(countdown: countdown, enabled: false)
+
+        service.grantUnlock(duration: 15 * 60)
+
+        XCTAssertTrue(countdown.started.isEmpty)
+    }
 }
 #endif
